@@ -1,5 +1,8 @@
 name: Build and Push Docker Image to Docker Hub
 
+# 仅在上游主仓库（huangxd-/danmu_api）且配置了 Docker Hub 凭据时构建镜像。
+# fork 本身不推镜像：fork 没有 DOCKER_USERNAME / DOCKER_PASSWORD，旧版 workflow
+# 会在 docker/login-action 处报 "Username and password required" 而整条流水线变红。
 on:
   push:
     branches:
@@ -7,16 +10,20 @@ on:
   pull_request:
     branches:
       - main
-    if: github.repository == 'huangxd-/danmu_api'
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    # 双重门禁：主仓库 + 凭据存在，缺一即跳过（job 显示 skipped，不会报红）
+    if: |
+      github.repository == 'huangxd-/danmu_api' &&
+      secrets.DOCKER_USERNAME != '' &&
+      secrets.DOCKER_PASSWORD != ''
 
     steps:
       # 检出代码
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       # 从 danmu_api/configs/globals.js 中读取版本号
       - name: Read version from globals.js
